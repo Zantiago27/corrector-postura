@@ -36,6 +36,7 @@ final recetaPlancha = RecetaEjercicio(
     // 1) Cadera caída: lo más importante (carga la zona lumbar).
     ReglaForma.instantanea(
       id: 'cadera_caida',
+      direccion: DireccionCorreccion.arriba,
       mensajeCorto: 'Sube la cadera',
       mensajeLargo: 'Tu cadera se está cayendo. Aprieta el abdomen y los '
           'glúteos para formar una línea recta de hombros a tobillos.',
@@ -54,6 +55,7 @@ final recetaPlancha = RecetaEjercicio(
     // 2) Cadera demasiado alta: le quita trabajo al abdomen.
     ReglaForma.instantanea(
       id: 'cadera_elevada',
+      direccion: DireccionCorreccion.abajo,
       mensajeCorto: 'Baja la cadera',
       mensajeLargo: 'Tu cadera está muy alta. Bájala hasta que hombros, '
           'cadera y tobillos queden alineados.',

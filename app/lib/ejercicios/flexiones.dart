@@ -44,10 +44,12 @@ final recetaFlexiones = RecetaEjercicio(
     umbralReposo: 150,
   ),
   duracionMinimaRep: 0.5,
+  meta: const MetaMedidor(etiqueta: 'Profundidad', inicio: 165, meta: 95),
   reglasForma: [
     // 1) Cadera caída: lo más importante (carga la zona lumbar).
     ReglaForma.instantanea(
       id: 'cadera_caida',
+      direccion: DireccionCorreccion.arriba,
       mensajeCorto: 'Sube la cadera',
       mensajeLargo: 'Tu cadera se está cayendo. Aprieta abdomen y glúteos '
           'para que el cuerpo baje y suba recto, como una tabla.',
@@ -65,6 +67,7 @@ final recetaFlexiones = RecetaEjercicio(
     // 2) Cadera demasiado alta ("en V"): le quita trabajo al pecho.
     ReglaForma.instantanea(
       id: 'cadera_elevada',
+      direccion: DireccionCorreccion.abajo,
       mensajeCorto: 'Baja la cadera',
       mensajeLargo: 'Tu cadera está muy alta. Bájala hasta que hombros, '
           'cadera y tobillos queden en línea.',
@@ -82,6 +85,7 @@ final recetaFlexiones = RecetaEjercicio(
     // 3) Profundidad: se decide al terminar con el ángulo mínimo del codo.
     ReglaForma.alCompletar(
       id: 'profundidad_flexion',
+      direccion: DireccionCorreccion.abajo,
       mensajeCorto: 'Baja más el pecho',
       mensajeLargo: 'Baja hasta que el pecho quede cerca del suelo y los '
           'codos formen un ángulo recto.',

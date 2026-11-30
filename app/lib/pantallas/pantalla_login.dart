@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config/tema.dart';
+import '../core/mensajes_auth.dart';
+import '../core/politica_contrasena.dart';
+import 'pantalla_codigo_correo.dart';
+import 'widgets_contrasena.dart';
 
 /// Pantalla única de acceso: alterna entre iniciar sesión y crear cuenta
 /// (estilo SmartForm, con pestañas). El PortalAuth reacciona al cambio de
@@ -31,25 +35,67 @@ class _PantallaLoginState extends State<PantallaLogin> {
       _mostrar('Completa el correo y la contraseña');
       return;
     }
-    if (_esRegistro && pass.length < 6) {
-      _mostrar('La contraseña debe tener al menos 6 caracteres');
+    // Fase L.1: mismas reglas que el servidor (solo al crear cuenta; las
+    // cuentas antiguas pueden seguir entrando con su contraseña).
+    final errorPass = _esRegistro ? PoliticaContrasena.error(pass) : null;
+    if (errorPass != null) {
+      _mostrar(errorPass);
       return;
     }
     setState(() => _cargando = true);
     try {
       if (_esRegistro) {
-        await _supabase.auth.signUp(
+        final res = await _supabase.auth.signUp(
           email: email,
           password: pass,
           // Guardamos el nombre en los metadatos del usuario (opcional).
           data: nombre.isNotEmpty ? {'nombre': nombre} : null,
         );
+        // L.2: con "Confirm email" activo no hay sesión hasta verificar.
+        if (res.session == null && mounted) {
+          _abrirCodigo(email, PropositoCodigo.registro);
+        }
       } else {
         await _supabase.auth
             .signInWithPassword(email: email, password: pass);
       }
     } on AuthException catch (e) {
-      _mostrar(e.message);
+      if (e.code == 'email_not_confirmed') {
+        // Cuenta sin verificar: reenviamos el código y lo pedimos.
+        _abrirCodigo(email, PropositoCodigo.registro, enviar: true);
+      } else {
+        _mostrar(mensajeAuth(e.code, e.message));
+      }
+    } catch (e) {
+      _mostrar('Ocurrió un error: $e');
+    } finally {
+      if (mounted) setState(() => _cargando = false);
+    }
+  }
+
+  /// L.2/L.3: abre la pantalla del código de 6 dígitos.
+  void _abrirCodigo(String email, PropositoCodigo proposito,
+      {bool enviar = false}) {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => PantallaCodigoCorreo(
+          email: email, proposito: proposito, enviarAlAbrir: enviar),
+    ));
+  }
+
+  /// L.3: envía el código de recuperación al correo escrito arriba.
+  Future<void> _olvideContrasena() async {
+    final email = _email.text.trim();
+    if (email.isEmpty) {
+      _mostrar('Escribe tu correo arriba y vuelve a tocar '
+          '"¿Olvidaste tu contraseña?"');
+      return;
+    }
+    setState(() => _cargando = true);
+    try {
+      await _supabase.auth.resetPasswordForEmail(email);
+      if (mounted) _abrirCodigo(email, PropositoCodigo.recuperacion);
+    } on AuthException catch (e) {
+      _mostrar(mensajeAuth(e.code, e.message));
     } catch (e) {
       _mostrar('Ocurrió un error: $e');
     } finally {
@@ -127,6 +173,17 @@ class _PantallaLoginState extends State<PantallaLogin> {
                   teclado: TextInputType.emailAddress),
               const SizedBox(height: 14),
               _campoPassword(),
+              if (!_esRegistro)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: _cargando ? null : _olvideContrasena,
+                    style:
+                        TextButton.styleFrom(foregroundColor: Colores.acento),
+                    child: Text('¿Olvidaste tu contraseña?',
+                        style: Tipografia.manrope(13, peso: FontWeight.w700)),
+                  ),
+                ),
               const SizedBox(height: 26),
 
               // Botón principal
@@ -203,7 +260,7 @@ class _PantallaLoginState extends State<PantallaLogin> {
             boxShadow: activo
                 ? [
                     BoxShadow(
-                        color: Colors.black.withOpacity(0.08),
+                        color: Colors.black.withValues(alpha: 0.08),
                         blurRadius: 4,
                         offset: const Offset(0, 1))
                   ]
@@ -252,6 +309,10 @@ class _PantallaLoginState extends State<PantallaLogin> {
         TextField(
           controller: _password,
           obscureText: !_verPassword,
+          // Al crear cuenta, la lista de requisitos se actualiza al escribir.
+          onChanged: (_) {
+            if (_esRegistro) setState(() {});
+          },
           decoration: InputDecoration(
             hintText: '••••••',
             prefixIcon:
@@ -267,6 +328,10 @@ class _PantallaLoginState extends State<PantallaLogin> {
             ),
           ),
         ),
+        if (_esRegistro) ...[
+          const SizedBox(height: 12),
+          RequisitosContrasena(contrasena: _password.text),
+        ],
       ],
     );
   }

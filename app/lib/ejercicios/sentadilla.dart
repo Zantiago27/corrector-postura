@@ -38,12 +38,14 @@ final recetaSentadilla = RecetaEjercicio(
     umbralReposo: 160,
   ),
   duracionMinimaRep: 0.6,
+  meta: const MetaMedidor(etiqueta: 'Profundidad', inicio: 175, meta: 100),
   reglasForma: [
     // 1) Profundidad: se decide AL TERMINAR la rep con el ángulo mínimo
     //    alcanzado (antes se evaluaba en cada frame y marcaba error incluso
     //    estando de pie).
     ReglaForma.alCompletar(
       id: 'profundidad_insuficiente',
+      direccion: DireccionCorreccion.abajo,
       mensajeCorto: 'Baja más',
       mensajeLargo: 'Baja hasta que tus muslos queden casi paralelos al '
           'suelo, llevando la cadera hacia atrás como si fueras a sentarte.',
@@ -61,6 +63,7 @@ final recetaSentadilla = RecetaEjercicio(
     //    tronco-muslo y se cerraba de forma natural al bajar.
     ReglaForma.instantanea(
       id: 'torso_inclinado',
+      direccion: DireccionCorreccion.arriba,
       mensajeCorto: 'Pecho arriba',
       mensajeLargo: 'Tu torso se va muy hacia adelante. Mantén el pecho '
           'alto y la mirada al frente mientras bajas.',

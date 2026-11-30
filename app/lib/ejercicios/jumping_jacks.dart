@@ -11,10 +11,16 @@ import 'receta_ejercicio.dart';
 ///   ~15° brazo pegado al cuerpo · ~90° en cruz · ~170° sobre la cabeza.
 double? _anguloBrazo(ContextoRegla ctx, {required bool izquierdo}) {
   return izquierdo
-      ? ctx.angulo(PoseLandmarkType.leftHip, PoseLandmarkType.leftShoulder,
-          PoseLandmarkType.leftWrist)
-      : ctx.angulo(PoseLandmarkType.rightHip, PoseLandmarkType.rightShoulder,
-          PoseLandmarkType.rightWrist);
+      ? ctx.angulo(
+          PoseLandmarkType.leftHip,
+          PoseLandmarkType.leftShoulder,
+          PoseLandmarkType.leftWrist,
+        )
+      : ctx.angulo(
+          PoseLandmarkType.rightHip,
+          PoseLandmarkType.rightShoulder,
+          PoseLandmarkType.rightWrist,
+        );
 }
 
 /// Apertura de brazos: promedio de los dos lados. Es la métrica del conteo.
@@ -28,10 +34,14 @@ double? _aperturaBrazos(ContextoRegla ctx) {
 /// Separación de tobillos dividida por el ancho de hombros. Así no depende
 /// de lo lejos que estés de la cámara. ~0.6 juntas · ~1.8 bien abiertas.
 double? _aperturaPiernas(ContextoRegla ctx) {
-  final tobillos =
-      ctx.dist(PoseLandmarkType.leftAnkle, PoseLandmarkType.rightAnkle);
-  final hombros =
-      ctx.dist(PoseLandmarkType.leftShoulder, PoseLandmarkType.rightShoulder);
+  final tobillos = ctx.dist(
+    PoseLandmarkType.leftAnkle,
+    PoseLandmarkType.rightAnkle,
+  );
+  final hombros = ctx.dist(
+    PoseLandmarkType.leftShoulder,
+    PoseLandmarkType.rightShoulder,
+  );
   if (tobillos == null || hombros == null || hombros < 1) return null;
   return tobillos / hombros;
 }
@@ -77,12 +87,19 @@ final recetaJumpingJacks = RecetaEjercicio(
     ],
   ),
   duracionMinimaRep: 0.3,
+  meta: const MetaMedidor(etiqueta: 'Brazos', inicio: 20, meta: 150),
   reglasForma: [
     // 1) Brazos sin subir del todo (máxima apertura de la rep).
     ReglaForma.alCompletar(
       id: 'brazos_incompletos',
+      direccion: DireccionCorreccion.arriba,
+      articulacionesFlecha: const [
+        PoseLandmarkType.leftWrist,
+        PoseLandmarkType.rightWrist,
+      ],
       mensajeCorto: 'Brazos arriba',
-      mensajeLargo: 'Sube los brazos por completo, hasta que las manos se '
+      mensajeLargo:
+          'Sube los brazos por completo, hasta que las manos se '
           'junten sobre la cabeza.',
       severidad: Severidad.media,
       articulaciones: const [
@@ -97,7 +114,8 @@ final recetaJumpingJacks = RecetaEjercicio(
     ReglaForma.alCompletar(
       id: 'piernas_cerradas',
       mensajeCorto: 'Abre más las piernas',
-      mensajeLargo: 'Al saltar, separa los pies más que el ancho de tus '
+      mensajeLargo:
+          'Al saltar, separa los pies más que el ancho de tus '
           'hombros y vuelve a juntarlos.',
       severidad: Severidad.media,
       articulaciones: const [
@@ -112,7 +130,8 @@ final recetaJumpingJacks = RecetaEjercicio(
     ReglaForma.instantanea(
       id: 'asimetria_brazos',
       mensajeCorto: 'Brazos parejos',
-      mensajeLargo: 'Un brazo sube menos que el otro. Intenta que los dos '
+      mensajeLargo:
+          'Un brazo sube menos que el otro. Intenta que los dos '
           'lleguen a la misma altura.',
       severidad: Severidad.baja,
       fases: const {FaseMovimiento.extremo},

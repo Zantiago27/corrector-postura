@@ -65,6 +65,10 @@ class CoachEntrenamiento {
   /// (normalmente MotorEjercicio.articulacionesDe).
   final Set<PoseLandmarkType> Function(ReglaForma regla) articulacionesDe;
 
+  /// Lado REAL de una articulación escrita en la receta (lado derecho).
+  /// Normalmente MotorEjercicio.tipoReal. Se usa para las flechas (K.2).
+  final PoseLandmarkType Function(PoseLandmarkType tipo) tipoReal;
+
   /// Silencio mínimo después de un aviso de corrección.
   final Duration pausaVoz;
 
@@ -89,9 +93,12 @@ class CoachEntrenamiento {
     Set<PoseLandmarkType> Function(ReglaForma regla)? articulacionesDe,
     this.pausaVoz = const Duration(seconds: 3),
     this.pausaVeredicto = const Duration(milliseconds: 800),
-  }) : articulacionesDe = articulacionesDe ?? _sinArticulaciones;
+    PoseLandmarkType Function(PoseLandmarkType tipo)? tipoReal,
+  })  : articulacionesDe = articulacionesDe ?? _sinArticulaciones,
+        tipoReal = tipoReal ?? _mismoTipo;
 
   static Set<PoseLandmarkType> _sinArticulaciones(ReglaForma _) => const {};
+  static PoseLandmarkType _mismoTipo(PoseLandmarkType t) => t;
 
   // --- Serie ---
   final List<bool> _veredictos = [];
@@ -110,6 +117,7 @@ class CoachEntrenamiento {
   int _prioridadFijado = 0;
   DateTime? _fijadoHasta;
   Set<PoseLandmarkType> _resaltadoRep = const {};
+  ReglaForma? _reglaResaltada; // K.2: para la flecha del error de la rep
   DateTime? _resaltadoHasta;
   EvaluacionFrame? _ultimaEval;
   bool _sinCuerpo = false;
@@ -178,6 +186,30 @@ class CoachEntrenamiento {
     return enVivo;
   }
 
+  /// Flechas de corrección (Fase K.2): articulación REAL → hacia dónde
+  /// moverla. Salen del error principal en vivo y del último error de rep
+  /// (mientras dure su resaltado). Las reglas sin dirección no dan flecha.
+  Map<PoseLandmarkType, DireccionCorreccion> flechas(DateTime ahora) {
+    if (_sinCuerpo) return const {};
+    final reglas = <ReglaForma>[];
+    final enVivo = _ultimaEval?.errorPrincipal;
+    if (enVivo != null) reglas.add(enVivo);
+    final deRep = _reglaResaltada;
+    final hasta = _resaltadoHasta;
+    if (deRep != null && hasta != null && ahora.isBefore(hasta)) {
+      reglas.add(deRep);
+    }
+    final resultado = <PoseLandmarkType, DireccionCorreccion>{};
+    for (final regla in reglas) {
+      final direccion = regla.direccion;
+      if (direccion == null) continue;
+      for (final t in regla.puntosFlecha) {
+        resultado.putIfAbsent(tipoReal(t), () => direccion);
+      }
+    }
+    return resultado;
+  }
+
   // =========================================================================
   // ENTRADA (desde el controlador, en cada frame)
   // =========================================================================
@@ -197,6 +229,7 @@ class CoachEntrenamiento {
     _fijadoHasta = null;
     _resaltadoRep = const {};
     _resaltadoHasta = null;
+    _reglaResaltada = null;
     _ultimaEval = null;
     _sinCuerpo = false;
     _ultimoAvisoPorError.clear();
@@ -412,6 +445,7 @@ class CoachEntrenamiento {
 
   void _resaltar(ReglaForma regla, DateTime ahora) {
     _resaltadoRep = articulacionesDe(regla);
+    _reglaResaltada = regla;
     _resaltadoHasta = ahora.add(_retencionResaltado);
   }
 

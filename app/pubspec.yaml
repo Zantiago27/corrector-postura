@@ -44,6 +44,7 @@ dependencies:
   shared_preferences: ^2.5.6
   wakelock_plus: ^1.8.2
   device_info_plus: ^13.3.0
+  audioplayers: ^6.8.1
 
 dev_dependencies:
   flutter_test:
@@ -69,6 +70,7 @@ flutter:
 
   # Fase I.2: fuentes empaquetadas (antes se descargaban con google_fonts).
   assets:
+    - assets/sonidos/
     - assets/fonts/OFL-Sora.txt
     - assets/fonts/OFL-Manrope.txt
 

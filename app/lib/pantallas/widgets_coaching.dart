@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../config/tema.dart';
 import '../core/coach_entrenamiento.dart';
+import '../core/medidor_meta.dart';
 
 // ---------------------------------------------------------------------------
 // Widgets visuales del coaching (Fase C).
@@ -245,6 +246,102 @@ class _DestelloVeredictoState extends State<DestelloVeredicto>
           );
         },
       ),
+    );
+  }
+}
+
+
+/// Medidor en vivo (Fase K.3): barra vertical que se llena con el recorrido.
+///   - Línea de meta (naranja; verde al alcanzarla).
+///   - Marca blanca: hasta dónde llegaste en la rep (queda tras subir).
+///   - Ícono 🏁 / ✓: no depende solo del color.
+class BarraMeta extends StatelessWidget {
+  final EstadoMedidor estado;
+  final double alto;
+
+  const BarraMeta({super.key, required this.estado, this.alto = 170});
+
+  @override
+  Widget build(BuildContext context) {
+    const ancho = 18.0;
+    const lienzo = 44.0; // ancho total (la línea de meta sobresale)
+    const izquierda = (lienzo - ancho) / 2;
+    final escala = alto / MetaMedidor.maxProgreso; // px por unidad
+    final alcanzada = estado.metaAlcanzada;
+    final colorMeta = alcanzada ? Colores.ok : Colores.acento;
+    final colorLleno = estado.actual >= 1 ? Colores.ok : Colors.white;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(estado.etiqueta.toUpperCase(),
+            style: Tipografia.manrope(10,
+                peso: FontWeight.w800,
+                color: Colors.white.withValues(alpha: 0.75))),
+        const SizedBox(height: 6),
+        SizedBox(
+          width: lienzo,
+          height: alto,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              // Fondo
+              Positioned(
+                left: izquierda,
+                bottom: 0,
+                width: ancho,
+                height: alto,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(9),
+                    border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.4)),
+                  ),
+                ),
+              ),
+              // Relleno (lo que llevas ahora)
+              Positioned(
+                left: izquierda,
+                bottom: 0,
+                width: ancho,
+                height: (escala * estado.actual).clamp(0.0, alto),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: colorLleno,
+                    borderRadius: BorderRadius.circular(9),
+                  ),
+                ),
+              ),
+              // Línea de meta
+              Positioned(
+                left: 4,
+                bottom: escala - 2,
+                width: lienzo - 8,
+                height: 4,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: colorMeta,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              // Hasta dónde llegaste en la rep
+              if (estado.mejorRep > 0.02)
+                Positioned(
+                  left: izquierda - 4,
+                  bottom: (escala * estado.mejorRep).clamp(0.0, alto) - 1.5,
+                  width: ancho + 8,
+                  height: 3,
+                  child: const ColoredBox(color: Colors.white),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 6),
+        Icon(alcanzada ? Icons.check_circle_rounded : Icons.flag_rounded,
+            size: 18, color: colorMeta),
+      ],
     );
   }
 }

@@ -16,6 +16,7 @@ import '../servicios/registro_rendimiento.dart';
 import '../servicios/servicio_comandos.dart';
 import '../servicios/servicio_ajustes.dart';
 import '../servicios/servicio_sesiones.dart';
+import '../servicios/servicio_sonidos.dart';
 import '../servicios/servicio_voz.dart';
 import 'figura_animada.dart';
 import 'pantalla_resumen.dart';
@@ -55,7 +56,7 @@ class PantallaCamara extends StatefulWidget {
 }
 
 class _PantallaCamaraState extends State<PantallaCamara>
-    with WidgetsBindingObserver {
+    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   // --- Cámara ---
   CameraController? _controlador;
   CameraDescription? _camaraActiva;
@@ -86,6 +87,16 @@ class _PantallaCamaraState extends State<PantallaCamara>
   /// (aparecen/desaparecen capas, cambian botones).
   (EstadoSesion, bool)? _ultimaEstructura;
 
+  // --- Pulso de las articulaciones con error (Fase K.1) ---
+  // Solo corre mientras hay un error resaltado (no gasta batería
+  // repintando el esqueleto sin motivo).
+  late final AnimationController _pulsoCtrl = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 700),
+  );
+  late final Animation<double> _pulso =
+      CurvedAnimation(parent: _pulsoCtrl, curve: Curves.easeInOut);
+
   /// Calidad pedida a la cámara: medium, o low en "Modo rendimiento"
   /// (elegido en Ajustes o activado solo por [_gestorCalidad]).
   ResolutionPreset _resolucion = ResolutionPreset.medium;
@@ -112,6 +123,9 @@ class _PantallaCamaraState extends State<PantallaCamara>
   // --- Voz (TTS) ---
   final ServicioVoz _voz = ServicioVoz();
   bool _vozActiva = true;
+
+  // --- Sonidos al terminar cada rep (Fase K.4) ---
+  final ServicioSonidos _sonidos = ServicioSonidos();
 
   // --- Comandos de voz (STT) ---
   final ServicioComandos _comandos = ServicioComandos();
@@ -163,6 +177,8 @@ class _PantallaCamaraState extends State<PantallaCamara>
     if (!mounted) return;
     if (a.calidadReducida) _resolucion = ResolutionPreset.low;
     if (a.modoDiagnostico) _medidor ??= MedidorRendimiento();
+    _sonidos.activo = a.sonidosActivos;
+    _sonidos.inicializar(); // precarga (no bloquea la cámara)
     _iniciarCamara();
     _aplicarAjustes(a);
   }
@@ -463,8 +479,13 @@ class _PantallaCamaraState extends State<PantallaCamara>
       // pausa automática) está en el controlador.
       cronometro.reset();
       final estabaEntrenando = _entrenando;
+      final repsAntes = _entreno.repsTotales;
       final pose = resultado.poses.isEmpty ? null : resultado.poses.first;
       final anuncio = _entreno.procesar(pose, DateTime.now());
+      // K.4: sonido al terminar una rep (independiente de la voz).
+      if (_entreno.repsTotales > repsAntes) {
+        _sonidos.reproducir(sonidoPara(_entreno.reps.last));
+      }
       final msLogica = cronometro.elapsedMicroseconds / 1000;
       _anunciar(anuncio);
       if (!estabaEntrenando && _entrenando) _alEmpezarEntrenamiento();
@@ -494,6 +515,13 @@ class _PantallaCamaraState extends State<PantallaCamara>
     if (estructura != _ultimaEstructura) {
       _ultimaEstructura = estructura;
       setState(() {});
+    }
+    // K.1: el halo pulsa solo mientras hay articulaciones con error.
+    final hayError = _entreno.resaltadas(DateTime.now()).isNotEmpty;
+    if (hayError && !_pulsoCtrl.isAnimating) {
+      _pulsoCtrl.repeat(reverse: true);
+    } else if (!hayError && _pulsoCtrl.isAnimating) {
+      _pulsoCtrl.stop();
     }
     _frame.value++;
   }
@@ -593,8 +621,10 @@ class _PantallaCamaraState extends State<PantallaCamara>
     _liberarControlador(_controlador);
     _detectorPose.cerrar();
     _voz.cerrar();
+    _sonidos.cerrar();
     _comandos.cerrar();
     _frame.dispose();
+    _pulsoCtrl.dispose();
     super.dispose();
   }
 
@@ -653,6 +683,7 @@ class _PantallaCamaraState extends State<PantallaCamara>
         if (!_entrenando && _sugerirGirar(horizontal))
           _avisoOrientacion(horizontal),
         if (_entrenando && !_entreno.pausado) _hudContador(horizontal),
+        if (_entrenando && !_entreno.pausado) _medidorMeta(horizontal),
         _panelInferior(horizontal),
         if (_medidor != null) _panelDiagnostico(),
         if (_cambiandoCamara)
@@ -693,8 +724,11 @@ class _PantallaCamaraState extends State<PantallaCamara>
                 tamanoImagen: resultado.tamanoImagen,
                 rotacion: resultado.rotacion,
                 lente: camara.lensDirection,
+                entrenando: _entreno.estado == EstadoSesion.entrenando,
                 formaCorrecta: _entreno.formaCorrecta(ahora),
                 articulacionesResaltadas: _entreno.resaltadas(ahora),
+                pulso: _pulso,
+                flechas: _entreno.flechas(ahora),
               ),
             );
           }),
@@ -937,6 +971,39 @@ class _PantallaCamaraState extends State<PantallaCamara>
               ? const EdgeInsets.only(top: 60, left: 20)
               : const EdgeInsets.only(top: 66),
           child: _porFrame((_) => _contenidoHud(horizontal)),
+        ),
+      ),
+    );
+  }
+
+  /// Medidor en vivo (Fase K.3). Vertical: borde derecho, centrado.
+  /// Horizontal: abajo a la izquierda (no tapa el panel ni el contador).
+  Widget _medidorMeta(bool horizontal) {
+    final barra = _porFrame((_) {
+      final m = _entreno.medidor;
+      if (m == null) return const SizedBox.shrink();
+      return BarraMeta(estado: m, alto: horizontal ? 110 : 170);
+    });
+    if (horizontal) {
+      return Positioned(
+        left: 0,
+        bottom: 0,
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.only(left: 20, bottom: 20),
+            child: barra,
+          ),
+        ),
+      );
+    }
+    return Positioned(
+      right: 0,
+      top: 0,
+      bottom: 0,
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.only(right: 12),
+          child: Center(child: barra),
         ),
       ),
     );

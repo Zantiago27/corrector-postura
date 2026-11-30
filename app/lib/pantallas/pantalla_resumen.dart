@@ -8,12 +8,16 @@
 // Se adapta al tipo de ejercicio:
 //   - dinámico (sentadilla/curl): anillo de % de forma + reps/correctas/incorrectas.
 //   - isométrico (plancha): resalta el tiempo mantenido (no cuenta reps).
+//
+// Fase K.5: puntaje 0-100 por rep (gráfico), mejor y peor rep, y el
+// consejo principal para la próxima serie.
 
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 
 import '../config/tema.dart';
 import '../core/motor_ejercicio.dart';
+import '../core/puntaje_rep.dart';
 import '../ejercicios/receta_ejercicio.dart';
 import '../servicios/modelos_sesion.dart';
 import 'pantalla_camara.dart';
@@ -64,7 +68,7 @@ class PantallaResumen extends StatelessWidget {
     return lista.take(3).toList();
   }
 
-    /// Cómo corregir un error: la explicación larga de la regla de la receta.
+  /// Cómo corregir un error: la explicación larga de la regla de la receta.
   String? _consejo(String idError) {
     for (final r in receta.reglasForma) {
       if (r.id == idError) return r.mensajeLargo;
@@ -88,6 +92,7 @@ class PantallaResumen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final serie = ResumenSerie.de(repeticiones); // Fase K.5
     return Scaffold(
       backgroundColor: Colores.fondoApp,
       body: SafeArea(
@@ -105,12 +110,22 @@ class PantallaResumen extends StatelessWidget {
             if (!_esIsometrico) ...[
               _tilesReps(),
               const SizedBox(height: 22),
+              if (serie.puntajes.isNotEmpty) ...[
+                _calidadPorRep(context, serie),
+                const SizedBox(height: 22),
+              ],
+            ],
+            if (serie.consejoPrincipal != null) ...[
+              _consejoPrincipal(serie.consejoPrincipal!),
+              const SizedBox(height: 22),
             ],
             if (_erroresFrecuentes.isNotEmpty) ...[
               Text('Errores más frecuentes',
                   style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: 12),
-              ..._erroresFrecuentes.map(_filaError),
+              // El consejo del error principal ya está arriba: no se repite.
+              ..._erroresFrecuentes.map((e) => _filaError(e,
+                  ocultarConsejo: e.key == serie.consejoPrincipal?.id)),
               const SizedBox(height: 26),
             ],
             FilledButton(
@@ -153,7 +168,7 @@ class PantallaResumen extends StatelessWidget {
     );
   }
 
-    // --- Aviso: guardado sin conexión ---
+  // --- Aviso: guardado sin conexión ---
   Widget _avisoPendiente() {
     return Container(
       padding: const EdgeInsets.all(14),
@@ -281,8 +296,136 @@ class PantallaResumen extends StatelessWidget {
     );
   }
 
+  // --- Calidad por repetición (Fase K.5) ---
+  Widget _calidadPorRep(BuildContext context, ResumenSerie serie) {
+    final mejor = serie.mejor;
+    final peor = serie.peor;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      decoration: Componentes.tarjeta(radio: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text('Calidad por repetición',
+                    style: Theme.of(context).textTheme.titleMedium),
+              ),
+              Text('Media ${serie.promedio.round()}',
+                  style: Tipografia.manrope(13,
+                      peso: FontWeight.w800, color: Colores.suave)),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text('100 = técnica perfecta. Cada error resta según su gravedad.',
+              style: Tipografia.manrope(12, color: Colores.suave)),
+          const SizedBox(height: 14),
+          SizedBox(
+            height: 104,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: serie.puntajes.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 8),
+              itemBuilder: (_, i) => _barraRep(i, serie.puntajes[i],
+                  destacada: i == mejor || i == peor),
+            ),
+          ),
+          if (mejor != null && peor != null) ...[
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                Componentes.chip(
+                  'Mejor: rep ${mejor + 1} (${serie.puntajes[mejor]})',
+                  fondo: Colores.okSuave,
+                  color: Colores.okFuerte,
+                ),
+                Componentes.chip(
+                    'A mejorar: rep ${peor + 1} (${serie.puntajes[peor]})'),
+              ],
+            ),
+          ] else if (serie.puntajes.length > 1) ...[
+            const SizedBox(height: 12),
+            Text('Todas tus reps tuvieron el mismo puntaje.',
+                style: Tipografia.manrope(12.5, color: Colores.suave)),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// Una barra del gráfico: altura = puntaje; verde si fue perfecta.
+  Widget _barraRep(int i, int puntaje, {bool destacada = false}) {
+    const alturaMax = 64.0;
+    final color = puntaje == 100 ? Colores.ok : Colores.acento;
+    return SizedBox(
+      width: 22,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          Text('$puntaje',
+              style: Tipografia.manrope(10,
+                  peso: FontWeight.w800,
+                  color: destacada ? Colores.tinta : Colores.suave)),
+          const SizedBox(height: 3),
+          Container(
+            height: (alturaMax * puntaje / 100).clamp(4.0, alturaMax),
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(5),
+              border: destacada
+                  ? Border.all(color: Colores.tinta, width: 1.5)
+                  : null,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text('${i + 1}',
+              style: Tipografia.manrope(10.5,
+                  peso: FontWeight.w700, color: Colores.suave)),
+        ],
+      ),
+    );
+  }
+
+  // --- Consejo principal de la serie (Fase K.5) ---
+  Widget _consejoPrincipal(ReglaForma regla) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colores.acentoSuave,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.lightbulb_rounded, color: Colores.acento, size: 24),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('PARA TU PRÓXIMA SERIE',
+                    style: Tipografia.manrope(11,
+                        peso: FontWeight.w800, color: Colores.acentoTexto)),
+                const SizedBox(height: 4),
+                Text(regla.mensajeCorto,
+                    style: Tipografia.sora(17,
+                        peso: FontWeight.w700, altura: 1.2)),
+                const SizedBox(height: 6),
+                Text(regla.mensajeLargo,
+                    style: Tipografia.manrope(13.5, altura: 1.4)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   // --- Fila de error frecuente ---
-  Widget _filaError(MapEntry<String, int> e) {
+  Widget _filaError(MapEntry<String, int> e, {bool ocultarConsejo = false}) {
     final veces = e.value;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -311,7 +454,7 @@ class PantallaResumen extends StatelessWidget {
                       style: Tipografia.manrope(14, peso: FontWeight.w700)),
                   Text('$veces ${veces == 1 ? "vez" : "veces"} esta sesión',
                       style: Tipografia.manrope(12, color: Colores.suave)),
-                  if (_consejo(e.key) != null) ...[
+                  if (!ocultarConsejo && _consejo(e.key) != null) ...[
                     const SizedBox(height: 6),
                     Text(_consejo(e.key)!,
                         style: Tipografia.manrope(12.5, altura: 1.35)),

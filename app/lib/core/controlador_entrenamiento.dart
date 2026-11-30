@@ -2,6 +2,7 @@ import 'package:google_mlkit_pose_detection/google_mlkit_pose_detection.dart';
 
 import '../ejercicios/receta_ejercicio.dart';
 import 'coach_entrenamiento.dart';
+import 'medidor_meta.dart';
 import 'motor_ejercicio.dart';
 
 /// Estado de la sesión (Fase D: flujo manos libres).
@@ -42,6 +43,7 @@ class ControladorEntrenamiento {
       esIsometrico: esIsometrico,
       mensajePosicion: receta.mensajePosicion,
       articulacionesDe: motor.articulacionesDe,
+      tipoReal: motor.tipoReal,
     );
   }
 
@@ -61,6 +63,10 @@ class ControladorEntrenamiento {
   DateTime? _sinCuerpoDesde;
   DateTime? _pausaDesde;
   Duration _tiempoPausado = Duration.zero;
+
+  // Medidor en vivo (Fase K.3): lo más lejos que llegaste en la rep.
+  double _mejorRep = 0;
+  bool _enRep = false;
 
   // =========================================================================
   // LECTURA (para la UI y el guardado)
@@ -109,7 +115,38 @@ class ControladorEntrenamiento {
           ? coach.articulacionesResaltadas(ahora)
           : const {};
 
-  /// Color del esqueleto: verde si todo va bien, naranja si hay que corregir.
+  /// Medidor en vivo (K.3): null si la receta no tiene meta, si no se ve
+  /// el cuerpo o si no se está entrenando.
+  EstadoMedidor? get medidor {
+    final meta = receta.meta;
+    final e = _ultima;
+    if (meta == null || e == null || !e.enPosicion) return null;
+    if (_estado != EstadoSesion.entrenando) return null;
+    return EstadoMedidor(
+      etiqueta: meta.etiqueta,
+      actual: meta.progreso(e.valorPrincipal),
+      mejorRep: _mejorRep,
+    );
+  }
+
+  /// Guarda hasta dónde llegaste; al empezar otra rep, la marca se reinicia.
+  void _actualizarMedidor(EvaluacionFrame e) {
+    final meta = receta.meta;
+    if (meta == null || !e.enPosicion) return;
+    final enMovimiento = e.fase != FaseMovimiento.reposo;
+    if (enMovimiento && !_enRep) _mejorRep = 0; // empieza una rep nueva
+    _enRep = enMovimiento;
+    if (enMovimiento) {
+      final p = meta.progreso(e.valorPrincipal);
+      if (p > _mejorRep) _mejorRep = p;
+    }
+  }
+
+  /// Flechas de corrección (K.2), solo mientras se entrena.
+  Map<PoseLandmarkType, DireccionCorreccion> flechas(DateTime ahora) =>
+      _estado == EstadoSesion.entrenando ? coach.flechas(ahora) : const {};
+
+  /// Color del esqueleto: verde si todo va bien; si no, neutro (K.1).
   bool formaCorrecta(DateTime ahora) {
     final e = _ultima;
     if (_estado != EstadoSesion.entrenando || e == null) return true;
@@ -156,6 +193,8 @@ class ControladorEntrenamiento {
     coach.reiniciar();
     _reps.clear();
     _ultima = null;
+    _mejorRep = 0;
+    _enRep = false;
     _inicio = ahora;
     _tiempoPausado = Duration.zero;
     _pausaDesde = null;
@@ -253,6 +292,7 @@ class ControladorEntrenamiento {
     }
 
     _ultima = e;
+    _actualizarMedidor(e); // K.3
     final rep = e.repCompletada;
     if (rep != null) _reps.add(rep);
     final anuncio = coach.procesar(e, ahora);

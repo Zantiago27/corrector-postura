@@ -40,6 +40,10 @@ class Colores {
   static const Color ok = Color(0xFF2C965D);
   static const Color okSuave = Color(0x242C965D); // 14% (alpha 36)
   static const Color okFuerte = Color(0xFF237A4B); // superficies verdes con texto blanco (5.3:1)
+
+  // --- Error (rojo) --- Fase K: SOLO para marcar DÓNDE está el fallo
+  // (articulaciones del esqueleto). "A corregir" sigue siendo el acento.
+  static const Color error = Color(0xFFE5383B);
 }
 
 /// Radios, espaciados y medidas recurrentes del boceto.

@@ -9,7 +9,7 @@ import 'suavizador_pose.dart';
 // Para no romper los imports existentes (pantalla_camara usa FaseMovimiento
 // importando este archivo), reexportamos los tipos de la receta.
 export '../ejercicios/receta_ejercicio.dart'
-    show FaseMovimiento, Severidad, ReglaForma;
+    show FaseMovimiento, Severidad, ReglaForma, DireccionCorreccion;
 
 /// Datos de una repetición que acaba de completarse.
 class RepeticionCompletada {
@@ -175,6 +175,9 @@ class MotorEjercicio {
   /// Articulaciones REALES de una regla (para resaltarlas en el esqueleto).
   Set<PoseLandmarkType> articulacionesDe(ReglaForma regla) =>
       regla.articulaciones.map(_tipoReal).toSet();
+
+  /// Articulación REAL (lado visible) de una escrita en la receta.
+  PoseLandmarkType tipoReal(PoseLandmarkType t) => _tipoReal(t);
 
   PoseLandmarkType _tipoReal(PoseLandmarkType t) =>
       _ladoIzquierdo ? espejo(t) : t;

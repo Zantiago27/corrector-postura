@@ -194,6 +194,17 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
             value: a.vozActiva,
             onChanged: (v) => _cambiar(a.copyWith(vozActiva: v)),
           ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            activeTrackColor: Colores.acento,
+            title: Text('Sonido al terminar cada rep',
+                style: Tipografia.manrope(14, peso: FontWeight.w700)),
+            subtitle: Text('Un "ding" si salió bien y un tono grave si hay '
+                'que corregir. Funciona aunque la voz esté apagada.',
+                style: Tipografia.manrope(12.5, color: Colores.suave)),
+            value: a.sonidosActivos,
+            onChanged: (v) => _cambiar(a.copyWith(sonidosActivos: v)),
+          ),
           const SizedBox(height: 8),
           Text('Acento', style: Tipografia.manrope(14, peso: FontWeight.w700)),
           const SizedBox(height: 8),

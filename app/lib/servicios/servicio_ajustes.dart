@@ -35,6 +35,9 @@ class Ajustes {
   /// usuario o se activa solo si el teléfono no alcanza ~12 FPS.
   final bool calidadReducida;
 
+  /// Fase K.4: sonidos al terminar cada rep (aunque la voz esté apagada).
+  final bool sonidosActivos;
+
   const Ajustes({
     this.tono = 1.0,
     this.velocidad = 0.5,
@@ -43,6 +46,7 @@ class Ajustes {
     this.reconocimientoSoloDispositivo = true,
     this.modoDiagnostico = false,
     this.calidadReducida = false,
+    this.sonidosActivos = true,
   });
 
   /// Idioma para el TTS (flutter_tts).
@@ -60,17 +64,18 @@ class Ajustes {
     bool? reconocimientoSoloDispositivo,
     bool? modoDiagnostico,
     bool? calidadReducida,
-  }) =>
-      Ajustes(
-        tono: tono ?? this.tono,
-        velocidad: velocidad ?? this.velocidad,
-        acento: acento ?? this.acento,
-        vozActiva: vozActiva ?? this.vozActiva,
-        reconocimientoSoloDispositivo:
-            reconocimientoSoloDispositivo ?? this.reconocimientoSoloDispositivo,
-        modoDiagnostico: modoDiagnostico ?? this.modoDiagnostico,
-        calidadReducida: calidadReducida ?? this.calidadReducida,
-      );
+    bool? sonidosActivos,
+  }) => Ajustes(
+    tono: tono ?? this.tono,
+    velocidad: velocidad ?? this.velocidad,
+    acento: acento ?? this.acento,
+    vozActiva: vozActiva ?? this.vozActiva,
+    reconocimientoSoloDispositivo:
+        reconocimientoSoloDispositivo ?? this.reconocimientoSoloDispositivo,
+    modoDiagnostico: modoDiagnostico ?? this.modoDiagnostico,
+    calidadReducida: calidadReducida ?? this.calidadReducida,
+    sonidosActivos: sonidosActivos ?? this.sonidosActivos,
+  );
 }
 
 class ServicioAjustes {
@@ -83,6 +88,7 @@ class ServicioAjustes {
   static const _soloDispositivo = 'ajustes_stt_solo_dispositivo';
   static const _diagnostico = 'ajustes_modo_diagnostico';
   static const _calidadReducida = 'ajustes_calidad_reducida';
+  static const _sonidos = 'ajustes_sonidos_activos';
 
   static Future<Ajustes> cargar() async {
     final p = await SharedPreferences.getInstance();
@@ -98,6 +104,7 @@ class ServicioAjustes {
           p.getBool(_soloDispositivo) ?? def.reconocimientoSoloDispositivo,
       modoDiagnostico: p.getBool(_diagnostico) ?? def.modoDiagnostico,
       calidadReducida: p.getBool(_calidadReducida) ?? def.calidadReducida,
+      sonidosActivos: p.getBool(_sonidos) ?? def.sonidosActivos,
     );
   }
 
@@ -110,5 +117,6 @@ class ServicioAjustes {
     await p.setBool(_soloDispositivo, a.reconocimientoSoloDispositivo);
     await p.setBool(_diagnostico, a.modoDiagnostico);
     await p.setBool(_calidadReducida, a.calidadReducida);
+    await p.setBool(_sonidos, a.sonidosActivos);
   }
 }

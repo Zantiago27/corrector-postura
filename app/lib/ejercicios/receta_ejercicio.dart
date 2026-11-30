@@ -5,6 +5,9 @@ import '../core/suavizador_pose.dart';
 
 // Las recetas usan ParametrosSuavizado sin importar nada más.
 export '../core/suavizador_pose.dart' show ParametrosSuavizado;
+export '../core/medidor_meta.dart' show MetaMedidor;
+
+import '../core/medidor_meta.dart';
 
 // ---------------------------------------------------------------------------
 // CONTRATO DE LAS RECETAS
@@ -38,6 +41,12 @@ enum FaseMovimiento { reposo, ida, extremo, vuelta }
 
 /// Cómo se resume una medida a lo largo de la repetición.
 enum AgregadoRep { minimo, maximo }
+
+/// Fase K.2: hacia dónde debe moverse una articulación para corregir el
+/// error (se dibuja como flecha). Solo vertical: "arriba/abajo" significa lo
+/// mismo con cualquier cámara y orientación (el espejo de la cámara frontal
+/// solo invierte izquierda/derecha).
+enum DireccionCorreccion { arriba, abajo }
 
 /// Fases en las que, por defecto, se evalúan las reglas instantáneas:
 /// durante el movimiento, no mientras descansas en la posición inicial.
@@ -120,6 +129,13 @@ class ReglaForma {
   /// Articulaciones implicadas (lado derecho): se resaltan en el esqueleto.
   final List<PoseLandmarkType> articulaciones;
 
+  /// Fase K.2: flecha de corrección (null = sin flecha).
+  final DireccionCorreccion? direccion;
+
+  /// Dónde se dibuja la flecha (lado derecho). Por defecto, en la primera
+  /// articulación de [articulaciones].
+  final List<PoseLandmarkType>? articulacionesFlecha;
+
   // --- Instantánea ---
   final Set<FaseMovimiento> fases;
 
@@ -148,6 +164,8 @@ class ReglaForma {
     required this.severidad,
     required bool Function(ContextoRegla ctx) this.condicion,
     this.articulaciones = const [],
+    this.direccion,
+    this.articulacionesFlecha,
     this.fases = fasesDeMovimiento,
     this.framesMinimos = 3,
     int? msMinimos,
@@ -166,12 +184,19 @@ class ReglaForma {
     this.medida,
     this.agregado = AgregadoRep.minimo,
     this.articulaciones = const [],
+    this.direccion,
+    this.articulacionesFlecha,
   })  : condicion = null,
         fases = const {},
         framesMinimos = 1,
         msMinimos = 0;
 
   bool get esAlCompletar => condicionRep != null;
+
+  /// Articulaciones (lado derecho) donde se dibuja la flecha.
+  List<PoseLandmarkType> get puntosFlecha =>
+      articulacionesFlecha ??
+      (articulaciones.isEmpty ? const [] : [articulaciones.first]);
 
   /// Compatibilidad con el código anterior (pantalla_camara usa .mensaje).
   String get mensaje => mensajeCorto;
@@ -213,6 +238,10 @@ class RecetaEjercicio {
   final ParametrosSuavizado suavizado;
   final List<ReglaForma> reglasForma;
 
+  /// Fase K.3: meta del medidor en vivo (null = sin medidor, ej. plancha).
+  /// Debe coincidir con el umbral de la regla de profundidad.
+  final MetaMedidor? meta;
+
   const RecetaEjercicio({
     required this.id,
     required this.nombre,
@@ -227,5 +256,6 @@ class RecetaEjercicio {
     this.duracionMinimaRep = 0.5,
     this.suavizado = ParametrosSuavizado.porDefecto,
     this.reglasForma = const [],
+    this.meta,
   });
 }

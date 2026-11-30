@@ -32,6 +32,7 @@ final recetaCurl = RecetaEjercicio(
     umbralReposo: 140,
   ),
   duracionMinimaRep: 0.6,
+  meta: const MetaMedidor(etiqueta: 'Recorrido', inicio: 165, meta: 55),
   reglasForma: [
     // 1) El codo debe quedarse pegado al costado. Si el brazo se va hacia
     //    adelante (usar impulso), crece el ángulo codo-hombro-cadera.
@@ -76,6 +77,8 @@ final recetaCurl = RecetaEjercicio(
     // 3) Rango incompleto: se decide al terminar con el ángulo mínimo.
     ReglaForma.alCompletar(
       id: 'curl_incompleto',
+      direccion: DireccionCorreccion.arriba,
+      articulacionesFlecha: const [PoseLandmarkType.rightWrist],
       mensajeCorto: 'Sube más',
       mensajeLargo: 'Completa el movimiento: sube la mano hasta casi tocar '
           'el hombro antes de bajar.',
