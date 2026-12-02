@@ -21,6 +21,7 @@ import '../servicios/modelos_sesion.dart';
 import 'pantalla_tutorial.dart';
 import 'pantalla_historial.dart';
 import 'pantalla_ajustes.dart';
+import 'pantalla_reportar.dart';
 
 class PantallaMenu extends StatefulWidget {
   final List<CameraDescription> camaras;
@@ -165,6 +166,15 @@ class _PantallaMenuState extends State<PantallaMenu> {
     if (mounted) setState(() {}); // por si cambió el nombre
   }
 
+  Future<void> _irReportar() async {
+    final enviado = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => const PantallaReportar()),
+    );
+    if (enviado != true || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('¡Gracias! Puedes ver su estado en Ajustes > Mis reportes.')));
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -222,11 +232,13 @@ class _PantallaMenuState extends State<PantallaMenu> {
           onSelected: (v) {
             if (v == 'historial') _irHistorial();
             if (v == 'ajustes') _irAjustes();
+            if (v == 'reportar') _irReportar();
             if (v == 'salir') Supabase.instance.client.auth.signOut();
           },
           itemBuilder: (_) => const [
             PopupMenuItem(value: 'historial', child: Text('Mi progreso')),
             PopupMenuItem(value: 'ajustes', child: Text('Ajustes')),
+            PopupMenuItem(value: 'reportar', child: Text('Reportar un problema')),
             PopupMenuItem(value: 'salir', child: Text('Cerrar sesión')),
           ],
           child: Container(

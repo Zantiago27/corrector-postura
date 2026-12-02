@@ -1,0 +1,68 @@
+/* src/estilos/tokens.css
+ *
+ * Sistema de diseño del panel. TODO color, medida y tipografía sale de aquí.
+ * La paleta cálida es la misma familia de la app (fondos crema, texto café).
+ * --primario: cámbialo por el hex de Colores.acento de la app si quieres que
+ * coincidan exactamente (mantén contraste ≥ 4.5:1 con texto blanco).
+ */
+:root {
+  /* Neutros */
+  --fondo: #f7f4ef;
+  --superficie: #ffffff;
+  --superficie-2: #f1ede6;
+  --borde: #e6e0d6;
+  --borde-fuerte: #cfc7ba;
+
+  /* Texto */
+  --texto: #1f1b16;
+  --texto-medio: #5e574d;
+  --texto-sutil: #7a7266;
+  --texto-off: #b4ada2;
+
+  /* Primario (acciones) */
+  --primario: #c24e17;
+  --primario-hover: #a8430f;
+  --primario-sutil: #fbe9df;
+  --sobre-primario: #ffffff;
+
+  /* Semánticos */
+  --ok: #1d7a45;
+  --ok-sutil: #e3f3e9;
+  --atencion: #9a5b00;
+  --atencion-sutil: #fff1d6;
+  --error: #c1272a;
+  --error-sutil: #fde8e8;
+
+  /* Tipografía */
+  --fuente-titulo: 'Sora', system-ui, sans-serif;
+  --fuente-texto: 'Manrope', system-ui, sans-serif;
+  --fuente-mono: ui-monospace, 'Cascadia Code', Consolas, monospace;
+
+  --t-xs: 0.75rem;   /* 12 */
+  --t-sm: 0.8125rem; /* 13 */
+  --t-md: 0.9375rem; /* 15 */
+  --t-lg: 1.125rem;  /* 18 */
+  --t-xl: 1.5rem;    /* 24 */
+  --t-2xl: 2rem;     /* 32 */
+
+  /* Espaciado */
+  --e-1: 4px;
+  --e-2: 8px;
+  --e-3: 12px;
+  --e-4: 16px;
+  --e-5: 24px;
+  --e-6: 32px;
+  --e-7: 48px;
+
+  /* Radios y elevación */
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 18px;
+  --sombra-1: 0 1px 2px rgb(31 27 22 / 6%);
+  --sombra-2: 0 8px 28px rgb(31 27 22 / 12%);
+
+  /* Controles */
+  --alto-control: 40px;
+  --foco: 0 0 0 3px rgb(194 78 23 / 35%);
+  --dur: 150ms;
+}

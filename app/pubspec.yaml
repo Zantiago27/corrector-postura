@@ -45,6 +45,7 @@ dependencies:
   wakelock_plus: ^1.8.2
   device_info_plus: ^13.3.0
   audioplayers: ^6.8.1
+  package_info_plus: ^10.2.2
 
 dev_dependencies:
   flutter_test:

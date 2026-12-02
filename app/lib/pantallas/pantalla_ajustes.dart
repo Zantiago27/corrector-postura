@@ -12,6 +12,8 @@ import '../config/tema.dart';
 import '../servicios/registro_rendimiento.dart';
 import '../servicios/servicio_ajustes.dart';
 import '../servicios/servicio_voz.dart';
+import 'pantalla_mis_reportes.dart';
+import 'pantalla_reportar.dart';
 
 class PantallaAjustes extends StatefulWidget {
   const PantallaAjustes({super.key});
@@ -125,6 +127,9 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
                 const SizedBox(height: 24),
                 _titulo('Diagnóstico'),
                 _seccionDiagnostico(),
+                const SizedBox(height: 24),
+                _titulo('Ayuda'),
+                _seccionAyuda(),
               ],
             ),
     );
@@ -450,5 +455,45 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
     setState(() => _numRegistros = 0);
   }
 
+  // --- Ayuda (Fase N.2) ---
+  Widget _seccionAyuda() {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      decoration: Componentes.tarjeta(),
+      child: Column(
+        children: [
+          ListTile(
+            leading: const Icon(Icons.bug_report_outlined, color: Colores.acento),
+            title: Text('Reportar un problema',
+                style: Tipografia.manrope(14, peso: FontWeight.w700)),
+            subtitle: Text('Cuéntanos si algo no funciona bien',
+                style: Tipografia.manrope(12.5, color: Colores.suave)),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: _abrirReportar,
+          ),
+          const Divider(height: 1, color: Colores.linea),
+          ListTile(
+            leading: const Icon(Icons.inbox_outlined, color: Colores.acento),
+            title: Text('Mis reportes',
+                style: Tipografia.manrope(14, peso: FontWeight.w700)),
+            subtitle: Text('Revisa el estado y la respuesta del equipo',
+                style: Tipografia.manrope(12.5, color: Colores.suave)),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => const PantallaMisReportes())),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _abrirReportar() async {
+    final enviado = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => const PantallaReportar()),
+    );
+    if (enviado != true || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('¡Gracias! Recibimos tu reporte.')));
+  }
 
 }

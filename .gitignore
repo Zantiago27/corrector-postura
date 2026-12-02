@@ -21,3 +21,8 @@ training/data/*
 # --- Sistema operativo ---
 Thumbs.db
 .DS_Store
+
+# Fase M: videos y puntos (pesados y con personas: no van al repositorio)
+Training/data/
+*.npz
+**/__pycache__/
