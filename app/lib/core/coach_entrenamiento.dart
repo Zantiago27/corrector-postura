@@ -107,6 +107,7 @@ class CoachEntrenamiento {
   final Map<String, int> _consecutivos = {}; // reps seguidas con cada error
   final Set<String> _explicados = {}; // errores ya explicados en la serie
   final Set<String> _dichosEnRep = {}; // avisos ya dichos en la rep en curso
+  final Map<String, int> _vecesConsejo = {}; // M.6: consejos IA en la serie
 
   // --- Voz ---
   DateTime? _vozLibreDesde;
@@ -222,6 +223,7 @@ class CoachEntrenamiento {
     _consecutivos.clear();
     _explicados.clear();
     _dichosEnRep.clear();
+    _vecesConsejo.clear();
     _vozLibreDesde = null;
     _explicandoHasta = null;
     _fijado = null;
@@ -297,6 +299,10 @@ class CoachEntrenamiento {
       _racha++;
       _consecutivos.clear();
       final n = repsCorrectas;
+      final consejo = rep.consejoIA;
+      if (consejo != null && !previaIncorrecta) {
+        return _alConsejoIA(consejo, n, ahora, explicando);
+      }
       final String texto;
       final MensajeCoach m;
       if (previaIncorrecta) {
@@ -350,6 +356,24 @@ class CoachEntrenamiento {
     // Si ya se lo dijimos durante la rep, no lo repetimos: basta el destello.
     if (explicando || _dichosEnRep.contains(principal.id)) return null;
     return _hablar(principal.mensajeCorto, ahora, prioritario: true);
+  }
+
+  /// Fase M.6: rep correcta, pero la IA sugiere pulirla. Cuenta como buena
+  /// (verde, sonido de acierto); el consejo se DICE la 1.ª vez y luego
+  /// cada 3, para no repetir lo mismo en cada rep.
+  Anuncio? _alConsejoIA(
+      ConsejoIA c, int n, DateTime ahora, bool explicando) {
+    final veces = _vecesConsejo[c.id] = (_vecesConsejo[c.id] ?? 0) + 1;
+    _fijar(
+        MensajeCoach(TonoMensaje.info, c.corto,
+            detalle: 'Bien, pero puede ser más limpia'),
+        2,
+        ahora,
+        _retencionVeredicto);
+    if (explicando) return null;
+    final recordar = veces == 1 || veces % 3 == 0;
+    return _hablar(recordar ? '$n. ${c.corto}' : '$n', ahora,
+        prioritario: true);
   }
 
   // =========================================================================

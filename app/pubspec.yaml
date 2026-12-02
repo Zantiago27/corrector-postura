@@ -72,6 +72,7 @@ flutter:
   # Fase I.2: fuentes empaquetadas (antes se descargaban con google_fonts).
   assets:
     - assets/sonidos/
+    - assets/modelos/
     - assets/fonts/OFL-Sora.txt
     - assets/fonts/OFL-Manrope.txt
 

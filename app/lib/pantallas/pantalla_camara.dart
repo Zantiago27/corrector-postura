@@ -12,6 +12,8 @@ import '../core/gestor_calidad.dart';
 import '../ejercicios/instrucciones_ejercicio.dart';
 import '../ejercicios/receta_ejercicio.dart';
 import '../ml/detector_pose.dart';
+import '../ml/modelo_rep.dart';
+import '../ml/rasgos_rep.dart' show ejerciciosConModelo;
 import '../servicios/registro_rendimiento.dart';
 import '../servicios/servicio_comandos.dart';
 import '../servicios/servicio_ajustes.dart';
@@ -179,6 +181,12 @@ class _PantallaCamaraState extends State<PantallaCamara>
     if (a.modoDiagnostico) _medidor ??= MedidorRendimiento();
     _sonidos.activo = a.sonidosActivos;
     _sonidos.inicializar(); // precarga (no bloquea la cámara)
+    // M.6: consejos de IA (si están activos y el ejercicio tiene modelo).
+    if (a.analisisIA && ejerciciosConModelo.contains(widget.receta.id)) {
+      ModeloRep.cargar(widget.receta.id).then((m) {
+        if (mounted) _entreno.usarModelo(m);
+      });
+    }
     _iniciarCamara();
     _aplicarAjustes(a);
   }

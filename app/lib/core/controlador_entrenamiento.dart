@@ -4,6 +4,8 @@ import '../ejercicios/receta_ejercicio.dart';
 import 'coach_entrenamiento.dart';
 import 'medidor_meta.dart';
 import 'motor_ejercicio.dart';
+import '../ml/analizador_rep.dart';
+import '../ml/modelo_rep.dart';
 
 /// Estado de la sesión (Fase D: flujo manos libres).
 ///
@@ -68,6 +70,9 @@ class ControladorEntrenamiento {
   double _mejorRep = 0;
   bool _enRep = false;
 
+  // Consejos de IA (Fase M.6). null = apagado o sin modelo.
+  AnalizadorRep? _analizador;
+
   // =========================================================================
   // LECTURA (para la UI y el guardado)
   // =========================================================================
@@ -88,6 +93,19 @@ class ControladorEntrenamiento {
   int get repsIncorrectas => motor.repsIncorrectas;
   double get segundos => motor.segundosMantenidos;
   List<RepeticionCompletada> get reps => List.unmodifiable(_reps);
+
+  /// Fase M.6: activa los consejos de IA con este modelo (null = apagado).
+  /// Se llama cuando el modelo termina de cargar (es asíncrono).
+  void usarModelo(ModeloRep? modelo) {
+    _analizador = modelo != null && modelo.ejercicio == receta.id
+        ? AnalizadorRep(modelo)
+        : null;
+  }
+
+  bool get usaIA => _analizador != null;
+
+  /// Reps correctas con consejo de la IA.
+  int get repsAPulir => _reps.where((r) => r.aPulir).length;
 
   /// Progreso (0..1) de los 2 s de espera antes de la cuenta regresiva.
   double progresoAutoInicio(DateTime ahora) {
@@ -205,6 +223,21 @@ class ControladorEntrenamiento {
   /// Pausa técnica (cambio de cámara, app en segundo plano).
   void pausar() => motor.pausar();
 
+  /// M.6: el modelo solo opina sobre reps que las reglas dieron por buenas.
+  /// Nunca la vuelve incorrecta: como mucho le agrega un consejo.
+  RepeticionCompletada _analizarConIA(RepeticionCompletada rep) {
+    final analizador = _analizador;
+    ConsejoIA? consejo;
+    if (analizador != null && rep.esCorrecta) {
+      try {
+        consejo = analizador.analizar(rep.frames, rep.ladoIzquierdo);
+      } catch (_) {
+        consejo = null; // ante cualquier fallo, la app sigue solo con reglas
+      }
+    }
+    return rep.analizada(consejo);
+  }
+
   // =========================================================================
   // ESTADOS
   // =========================================================================
@@ -293,9 +326,14 @@ class ControladorEntrenamiento {
 
     _ultima = e;
     _actualizarMedidor(e); // K.3
+    var evaluacion = e;
     final rep = e.repCompletada;
-    if (rep != null) _reps.add(rep);
-    final anuncio = coach.procesar(e, ahora);
+    if (rep != null) {
+      final analizada = _analizarConIA(rep); // M.6
+      evaluacion = e.conRep(analizada);
+      _reps.add(analizada);
+    }
+    final anuncio = coach.procesar(evaluacion, ahora);
     return reanudacion ?? anuncio;
   }
 }

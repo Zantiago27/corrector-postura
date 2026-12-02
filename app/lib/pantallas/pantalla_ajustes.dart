@@ -125,6 +125,9 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
                 _titulo('Cámara'),
                 _seccionCamara(),
                 const SizedBox(height: 24),
+                _titulo('Análisis con IA'),
+                _seccionIA(),
+                const SizedBox(height: 24),
                 _titulo('Diagnóstico'),
                 _seccionDiagnostico(),
                 const SizedBox(height: 24),
@@ -360,6 +363,29 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
         ),
         value: a.calidadReducida,
         onChanged: (v) => _cambiar(a.copyWith(calidadReducida: v)),
+      ),
+    );
+  }
+
+  // --- Análisis con IA (Fase M.6) ---
+  Widget _seccionIA() {
+    final a = _ajustes;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+      decoration: Componentes.tarjeta(),
+      child: SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        activeTrackColor: Colores.acento,
+        title: Text('Consejos con IA (beta)',
+            style: Tipografia.manrope(14, peso: FontWeight.w700)),
+        subtitle: Text(
+          'En sentadilla y curl, un modelo entrenado revisa cada rep y te '
+          'sugiere cómo pulirla. Funciona sin internet y nunca te quita '
+          'reps correctas.',
+          style: Tipografia.manrope(12.5, color: Colores.suave),
+        ),
+        value: a.analisisIA,
+        onChanged: (v) => _cambiar(a.copyWith(analisisIA: v)),
       ),
     );
   }

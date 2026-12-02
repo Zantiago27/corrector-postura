@@ -38,6 +38,9 @@ class Ajustes {
   /// Fase K.4: sonidos al terminar cada rep (aunque la voz esté apagada).
   final bool sonidosActivos;
 
+  /// Fase M.6: consejos del modelo de IA en sentadilla y curl (beta).
+  final bool analisisIA;
+
   const Ajustes({
     this.tono = 1.0,
     this.velocidad = 0.5,
@@ -47,6 +50,7 @@ class Ajustes {
     this.modoDiagnostico = false,
     this.calidadReducida = false,
     this.sonidosActivos = true,
+    this.analisisIA = true,
   });
 
   /// Idioma para el TTS (flutter_tts).
@@ -65,6 +69,7 @@ class Ajustes {
     bool? modoDiagnostico,
     bool? calidadReducida,
     bool? sonidosActivos,
+    bool? analisisIA,
   }) => Ajustes(
     tono: tono ?? this.tono,
     velocidad: velocidad ?? this.velocidad,
@@ -75,6 +80,7 @@ class Ajustes {
     modoDiagnostico: modoDiagnostico ?? this.modoDiagnostico,
     calidadReducida: calidadReducida ?? this.calidadReducida,
     sonidosActivos: sonidosActivos ?? this.sonidosActivos,
+    analisisIA: analisisIA ?? this.analisisIA,
   );
 }
 
@@ -89,6 +95,7 @@ class ServicioAjustes {
   static const _diagnostico = 'ajustes_modo_diagnostico';
   static const _calidadReducida = 'ajustes_calidad_reducida';
   static const _sonidos = 'ajustes_sonidos_activos';
+  static const _analisisIA = 'ajustes_analisis_ia';
 
   static Future<Ajustes> cargar() async {
     final p = await SharedPreferences.getInstance();
@@ -105,6 +112,7 @@ class ServicioAjustes {
       modoDiagnostico: p.getBool(_diagnostico) ?? def.modoDiagnostico,
       calidadReducida: p.getBool(_calidadReducida) ?? def.calidadReducida,
       sonidosActivos: p.getBool(_sonidos) ?? def.sonidosActivos,
+      analisisIA: p.getBool(_analisisIA) ?? def.analisisIA,
     );
   }
 
@@ -118,5 +126,6 @@ class ServicioAjustes {
     await p.setBool(_diagnostico, a.modoDiagnostico);
     await p.setBool(_calidadReducida, a.calidadReducida);
     await p.setBool(_sonidos, a.sonidosActivos);
+    await p.setBool(_analisisIA, a.analisisIA);
   }
 }

@@ -68,6 +68,20 @@ class PantallaResumen extends StatelessWidget {
     return lista.take(3).toList();
   }
 
+  /// M.6: consejos de la IA agrupados (consejo, nº de reps), más frecuente primero.
+  List<(ConsejoIA, int)> get _consejosIA {
+    final veces = <String, int>{};
+    final consejos = <String, ConsejoIA>{};
+    for (final r in repeticiones) {
+      final c = r.consejoIA;
+      if (c == null) continue;
+      veces[c.id] = (veces[c.id] ?? 0) + 1;
+      consejos.putIfAbsent(c.id, () => c);
+    }
+    return [for (final id in consejos.keys) (consejos[id]!, veces[id]!)]
+      ..sort((a, b) => b.$2.compareTo(a.$2));
+  }
+
   /// Cómo corregir un error: la explicación larga de la regla de la receta.
   String? _consejo(String idError) {
     for (final r in receta.reglasForma) {
@@ -117,6 +131,10 @@ class PantallaResumen extends StatelessWidget {
             ],
             if (serie.consejoPrincipal != null) ...[
               _consejoPrincipal(serie.consejoPrincipal!),
+              const SizedBox(height: 22),
+            ],
+            if (_consejosIA.isNotEmpty) ...[
+              _repsAPulir(context),
               const SizedBox(height: 22),
             ],
             if (_erroresFrecuentes.isNotEmpty) ...[
@@ -328,7 +346,8 @@ class PantallaResumen extends StatelessWidget {
               itemCount: serie.puntajes.length,
               separatorBuilder: (_, _) => const SizedBox(width: 8),
               itemBuilder: (_, i) => _barraRep(i, serie.puntajes[i],
-                  destacada: i == mejor || i == peor),
+                  destacada: i == mejor || i == peor,
+                  pulir: i < repeticiones.length && repeticiones[i].aPulir),
             ),
           ),
           if (mejor != null && peor != null) ...[
@@ -351,15 +370,24 @@ class PantallaResumen extends StatelessWidget {
             Text('Todas tus reps tuvieron el mismo puntaje.',
                 style: Tipografia.manrope(12.5, color: Colores.suave)),
           ],
+          if (repeticiones.any((r) => r.aPulir)) ...[
+            const SizedBox(height: 10),
+            Text('Verde claro = correcta, pero la IA sugiere pulirla.',
+                style: Tipografia.manrope(12, color: Colores.suave)),
+          ],
         ],
       ),
     );
   }
 
-  /// Una barra del gráfico: altura = puntaje; verde si fue perfecta.
-  Widget _barraRep(int i, int puntaje, {bool destacada = false}) {
+  /// Una barra del gráfico: altura = puntaje; verde si fue perfecta
+  /// (verde claro si la IA sugirió pulirla).
+  Widget _barraRep(int i, int puntaje,
+      {bool destacada = false, bool pulir = false}) {
     const alturaMax = 64.0;
-    final color = puntaje == 100 ? Colores.ok : Colores.acento;
+    final color = puntaje < 100
+        ? Colores.acento
+        : (pulir ? Colores.ok.withValues(alpha: 0.4) : Colores.ok);
     return SizedBox(
       width: 22,
       child: Column(
@@ -389,6 +417,53 @@ class PantallaResumen extends StatelessWidget {
     );
   }
 
+  // --- Reps a pulir (Fase M.6) ---
+  Widget _repsAPulir(BuildContext context) {
+    final consejos = _consejosIA;
+    final total = consejos.fold<int>(0, (s, c) => s + c.$2);
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: Componentes.tarjeta(radio: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.auto_awesome_rounded,
+                  color: Colores.acento, size: 20),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text('Reps a pulir',
+                    style: Theme.of(context).textTheme.titleMedium),
+              ),
+              Text('$total',
+                  style: Tipografia.manrope(13,
+                      peso: FontWeight.w800, color: Colores.suave)),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text('Contaron como correctas, pero la IA notó detalles para mejorar.',
+              style: Tipografia.manrope(12, color: Colores.suave)),
+          const SizedBox(height: 12),
+          ...consejos.map((c) => Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                        '${c.$1.corto} · ${c.$2} ${c.$2 == 1 ? "rep" : "reps"}',
+                        style: Tipografia.manrope(14, peso: FontWeight.w700)),
+                    const SizedBox(height: 2),
+                    Text(c.$1.largo,
+                        style: Tipografia.manrope(12.5, altura: 1.35)),
+                  ],
+                ),
+              )),
+        ],
+      ),
+    );
+  }
+  
   // --- Consejo principal de la serie (Fase K.5) ---
   Widget _consejoPrincipal(ReglaForma regla) {
     return Container(
